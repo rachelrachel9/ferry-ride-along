@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Ferry Ride-Along</title>
+<meta name="claude:search" content="A 3D New York harbor where you ride any NYC Ferry boat along its real weekday timetable, past real-height buildings and under the East River bridges. Pick a boat, look around by dragging, and drag the sun to change the time of day, light and shadows. Buildings near the boat are soft brick and glass, and fade to white paper in the distance. Also: 3D ferry simulator, boat ride, city flythrough.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#93d5e8;color:#1c1547;font:16px/1.35 "Hanken Grotesk",system-ui,sans-serif;--ink:#1c1547;--plate:#f6d765}
+main{position:relative;height:100%;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+button{font:600 16px "Hanken Grotesk",system-ui,sans-serif;color:var(--ink);background:#fff;border:0;min-height:44px;padding:0 16px;cursor:pointer}
+button:focus-visible,a:focus-visible,#sun:focus-visible{outline:3px solid #d0006f;outline-offset:2px}
+.plate{position:absolute;background:var(--plate);color:var(--ink)}
+#head{left:0;top:0;padding:16px 44px 14px 24px;border-radius:0 0 90px 0}
+h1{font:600 22px/1 "Hanken Grotesk",system-ui,sans-serif;margin:0 0 6px}
+#clock{font:800 64px/.8 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#clock small{font-size:.42em;margin-left:.12em}
+#tools{position:absolute;right:16px;top:16px;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#tools button{border-radius:22px}
+#speed{display:flex;border-radius:22px;overflow:hidden}#speed button{border-radius:0;padding:0 13px}
+#speed [aria-pressed=true]{background:var(--ink);color:#fff}
+#trip{left:0;bottom:104px;width:380px;padding:16px 56px 16px 24px;border-radius:0 90px 0 0}
+#trip h2{font:800 34px/.95 "Hanken Grotesk",system-ui,sans-serif;margin:2px 0 4px}
+#trip p{margin:0}#trip .foot{font-size:13px;margin-top:8px}.foot a{color:inherit}
+.hull{display:inline-block;width:24px;height:10px;border-radius:2px 10px 10px 2px;box-shadow:0 0 0 1.5px #fff;margin-right:9px;flex:none}
+#line{display:flex;margin:16px 0 0;height:14px;align-items:center;position:relative}
+#line::before{content:"";position:absolute;left:0;right:0;height:3px;background:var(--ink);opacity:.35}
+#line i{position:absolute;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+#line i.done{background:var(--ink)}
+#line b{position:absolute;width:26px;height:12px;margin-left:-13px;border-radius:2px 11px 11px 2px;box-shadow:0 0 0 2px #fff}
+#trip button{margin-top:12px;border-radius:22px;background:var(--ink);color:#fff}
+#list{list-style:none;margin:10px -8px 0 -8px;padding:0;max-height:max(66px,min(38vh,330px,calc(100vh - 310px)));overflow-y:auto}
+#list button{all:unset;box-sizing:border-box;display:flex;align-items:center;width:100%;min-height:44px;padding:4px 8px;cursor:pointer;line-height:1.2}
+#list button:hover{background:#fff8}#list button:focus-visible{outline:3px solid #d0006f;outline-offset:-3px}
+#list span{flex:1}#list small{font-size:14px;font-variant-numeric:tabular-nums}
+#sky{position:absolute;left:0;right:0;bottom:0;height:104px;touch-action:none;cursor:ew-resize}
+#sky canvas{position:absolute;inset:0;width:100%;height:100%}
+#sun{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;outline:0}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-weight:600;font-size:14px;line-height:1;padding:5px 9px;background:#1c1547;color:#fff;border-radius:3px;will-change:transform}
+.tag::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:16px;background:#1c1547}
+.tag.next{background:#d0006f}.tag.next::after{background:#d0006f}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;min-height:0;width:36px;height:36px;padding:0;background:none;will-change:transform}
+.pin i{display:block;width:26px;height:12px;margin:12px 5px;border-radius:2px 11px 11px 2px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #1c1547}
+#note{position:absolute;right:14px;bottom:112px;margin:0;max-width:300px;text-align:right;font-size:13px;line-height:1.3;color:#fff;background:#1c1547;padding:7px 10px;border-radius:3px}
+#note a{color:inherit}
+#load{position:absolute;inset:0;background:#f6d765;display:grid;place-content:center;justify-items:start;gap:14px;padding:24px}
+#load strong{font:800 clamp(40px,8vw,72px)/.9 "Hanken Grotesk",system-ui,sans-serif;max-width:8em}
+#load progress{appearance:none;width:min(420px,80vw);height:14px;border:0}#load progress::-webkit-progress-bar{background:#fff}#load progress::-webkit-progress-value{background:#00839c}#load progress::-moz-progress-bar{background:#00839c}
+[hidden]{display:none!important}
+@media(max-width:819px){
+ #head{padding:10px 30px 10px 14px;border-radius:0 0 60px 0}h1{font-size:18px;margin-bottom:4px}#clock{font-size:44px}
+ #tools{right:8px;top:8px;gap:6px;width:190px}#tools button{padding:0 12px;font-size:15px}#speed button{padding:0 9px!important}
+ #trip{right:0;width:auto;padding:12px 48px 12px 16px;border-radius:0 60px 0 0;bottom:92px}#trip h2{font-size:28px}#line{margin-top:10px}
+ #list{max-height:30vh}#sky{height:92px}
+}
+/* small dark panels */
+body{background:#aebbc2;color:#fff;--ink:#fff;--plate:rgba(12,18,24,.78)}
+button{font-weight:500;font-size:15px;color:#fff;background:rgba(12,18,24,.78)}
+button:focus-visible,a:focus-visible,#sun:focus-visible,#list button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #0c1218}
+#head{left:16px;top:16px;padding:12px 18px;border-radius:10px}h1{font-size:14px;font-weight:500;line-height:1.2;margin-bottom:4px}#clock{font-size:34px;font-weight:600;line-height:1}#clock small{font-size:.5em}
+#speed [aria-pressed=true],#trip>button{background:#fff;color:#0c1218}
+#trip{left:16px;bottom:120px;width:330px;padding:14px 18px;border-radius:10px;font-size:14px}#trip h2{font-size:22px;font-weight:600;line-height:1.2}
+#line i{background:#0c1218;border-color:#fff}#line i.done{background:#fff}#list button:hover{background:#fff2}
+.tag{background:rgba(12,18,24,.78);font-weight:500;font-size:13px}.tag::after{background:#fffb;width:1px}.tag.next{background:#fff;color:#0c1218;z-index:1}.tag.next::after{background:#fff}
+.pin i{box-shadow:0 0 0 2px #fff,0 0 0 3.5px #0c1218}
+#note{background:rgba(12,18,24,.78);bottom:120px;right:16px;border-radius:6px}
+#load{background:#0c1218}#load progress::-webkit-progress-bar{background:#fff3}#load strong{font-weight:600;font-size:clamp(36px,7vw,60px);line-height:1}#load a{color:#fff}
+@media(max-width:819px){
+ #head{left:8px;top:8px;padding:8px 14px}h1{font-size:13px}#clock{font-size:28px}
+ #tools{width:204px}#speed span{display:none}#tools button{font-size:14px;padding:0 10px}#speed button{padding:0 5px!important}
+ #trip{left:8px;right:8px;width:auto;bottom:100px;padding:12px 16px;border-radius:10px}#trip h2{font-size:20px}
+}
+#turn{position:absolute;right:16px;bottom:172px;display:grid;grid-template-columns:44px 44px;gap:1px;border-radius:12px;overflow:hidden}#turn button{padding:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}#turn button:hover{background:rgba(40,50,60,.9)}#turn #ahead{grid-column:1/-1;font-size:13px}#turn svg{width:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#info{position:absolute;right:16px;bottom:120px;display:flex;align-items:flex-end}#i{order:2;width:44px;padding:0;border-radius:50%;font-weight:600;font-size:18px}
+#info #note{position:absolute;right:96px;bottom:0;width:min(320px,calc(100vw - 76px));max-width:none;padding:12px 14px;margin:0;text-align:left;font-size:14px;visibility:hidden}#info:is(:hover,:focus-within,.open) #note{visibility:visible}#note::before{content:"";position:absolute;left:100%;bottom:0;width:52px;height:44px}#info.shut #note{visibility:hidden!important}
+#turn button:focus-visible,#speed button:focus-visible{outline-offset:-4px;box-shadow:none}#speed [aria-pressed=true]:focus-visible{outline-color:#0c1218}#view:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+/* home screen, over the moving harbor */
+#head{display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:12px}#head h1{grid-column:1/3}
+#speed{background:rgba(12,18,24,.78);align-items:center}#speed span{padding-left:14px;font-weight:500;font-size:15px}#speed button{background:none}
+#shade,#home{position:absolute;inset:0}#shade{background:#0c1218}
+#home{display:flex;flex-direction:column;align-items:flex-start;justify-content:safe center;gap:20px;padding:32px max(32px,6vw);overflow-y:auto;background:linear-gradient(90deg,rgba(12,18,24,.88),rgba(12,18,24,.7) calc(560px + 8vw),rgba(12,18,24,.1) calc(760px + 20vw))}
+#home>*{max-width:560px;margin:0;flex:none}#home h2{font-size:clamp(44px,7vw,84px);font-weight:600;line-height:1;letter-spacing:-.02em;text-wrap:balance;max-width:8em}
+#home p{font-size:19px;line-height:1.45}#home .fine{font-size:14px}
+#go{display:flex;flex-wrap:wrap;gap:12px;align-items:center}#go button{border-radius:24px;min-height:48px;padding:0 22px;font-size:17px;background:rgba(255,255,255,.18)}#go #start{background:#fff;color:#0c1218}#go a{color:#fff;padding:12px 6px}
+#load{position:static;background:none;display:grid;padding:0;gap:10px;place-content:start}#load strong{font-size:22px;max-width:none}#load strong:empty{display:none}
+.home>:is(#head,#tools,#turn,#trip,#info,#sky,#tags){visibility:hidden}
+@media(max-width:819px){#turn{right:8px;top:162px;bottom:auto}#info{right:8px;top:347px;bottom:auto}#info #note{right:44px;bottom:auto;top:0}#note::before{width:8px;top:0;bottom:auto}[data-mode=all]~#turn{top:112px}[data-mode=all]~#tools>*{order:1}[data-mode=all]~#tools>:is(#all,#about){order:0}[data-mode=all]~#info{top:297px}#list{max-height:24vh}#home{padding:24px;background:rgba(12,18,24,.72)}#home p{font-size:17px}#home .fine{font-size:14px}}
+/* short phones: view buttons in one row, and the note below or above it */
+@media(max-width:819px) and (max-height:700px){
+ #turn{right:60px;width:min(269px,calc(100vw - 76px));grid-template-columns:repeat(6,1fr)}#info,[data-mode=all]~#info{top:162px}[data-mode=all]~#turn,[data-mode=all]~#info{top:110px}
+ #info #note{right:0;top:52px}#note::before{left:auto;right:0;top:-8px;width:44px;height:8px}#list{max-height:max(66px,calc(100vh - 430px))}
+}
+@media(max-width:819px) and (max-height:480px) and (orientation:landscape){
+ #tools{width:auto;max-width:calc(100vw - 190px)}#trip{right:auto;width:min(300px,calc(100vw - 345px))}#list{max-height:max(66px,calc(100vh - 290px))}
+ main #tags~#turn,main #tags~#info{top:auto;bottom:100px}#info #note{top:auto;bottom:52px}#note::before{top:auto;bottom:-8px}
+}
+</style></head><body>
+<main class="home">
+<canvas id="view" tabindex="0" role="application" aria-label="3D view of New York harbor from a moving ferry. Drag or use the arrow keys to look around, plus and minus to zoom."></canvas>
+<div id="tags"></div>
+<header id="head" class="plate"><h1>Ferry Ride-Along</h1><div id="clock">&nbsp;</div></header>
+<div id="tools">
+<button id="all" type="button">Boat map</button>
+<button id="other" type="button">Switch boat</button>
+<div id="speed" role="group" aria-label="Playback speed"></div>
+<button id="play" type="button">Pause</button>
+<button id="about" type="button">About</button>
+</div>
+<div id="turn" role="group" aria-label="Move the view">
+<button type="button" data-k="left" aria-label="Turn left" title="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" data-k="right" aria-label="Turn right" title="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+<button type="button" data-k="up" aria-label="View from higher" title="View from higher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+<button type="button" data-k="down" aria-label="View from lower" title="View from lower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+<button type="button" data-k="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" data-k="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button id="ahead" type="button">Reset view</button>
+</div>
+<section id="trip" class="plate" aria-live="off"></section>
+<div id="info"><button id="i" type="button" aria-label="About the data" aria-expanded="false" aria-controls="note">i</button><p id="note">Real weekday timetable, docks and building heights. Not live: positions between docks are estimated. Building shapes are simplified, and farther from the water only taller ones are shown. Unofficial. <span id="credit"></span></p></div>
+<div id="sky"><canvas id="arc"></canvas><div id="sun" role="slider" tabindex="0" aria-label="Time of day. Drag the sun" aria-valuemin="285" aria-valuemax="1310"></div></div>
+<div id="shade"></div>
+<section id="home" role="dialog" aria-modal="true" aria-labelledby="hello">
+<h2 id="hello">Ferry Ride-Along</h2>
+<p>An unofficial 3D ride through a weekday of NYC Ferry service, on the real timetable. Hop on a boat and pass under the bridges. Drag to look around, pinch or scroll to zoom, and drag the sun to change the time of day.</p>
+<div id="load" role="status"><strong></strong><progress id="bar" max="1" value="0" aria-label="Loading the harbor"></progress><span id="msg">Loading 20,000 buildings</span></div>
+<div id="go" hidden><button id="start" type="button">Start riding</button><button id="choose" type="button">Choose a boat</button><a id="flat" href="map/index.html">See the flat map</a></div>
+<p class="fine">Boats follow the published schedule for weekdays from January 4, 2027. This isn’t live tracking, and it isn’t affiliated with NYC Ferry. Buildings use real outlines and heights, with simplified shapes. Map data from NYC Open Data and © OpenStreetMap contributors.</p>
+<noscript><p>This page needs JavaScript to draw the harbor.</p></noscript>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
+<script src="city.js"></script>
+<script src="ride.js"></script>
+</body></html>
