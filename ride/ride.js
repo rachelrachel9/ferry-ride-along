@@ -9,7 +9,7 @@ const main = document.querySelector('main'), view = $('view'), reduced = matchMe
 let t = 446, rate = 10, playing = !reduced, ready = false, mode = 'ride', me = 0, narrow = false, W = 1, H = 1;
 
 // ---- sun, for lower Manhattan on Jan 4
-const LAT = 40.7*RAD, DEC = -22.7*RAD, NOON = 721;
+const LAT = 40.7*RAD, DEC = -22.7*RAD, NOON = 720;
 const sinE = v => Math.sin(LAT)*Math.sin(DEC)+Math.cos(LAT)*Math.cos(DEC)*Math.cos((v-NOON)/4*RAD), elev = v => Math.asin(sinE(v))/RAD;
 const HALF = Math.acos((Math.sin(-.83*RAD)-Math.sin(LAT)*Math.sin(DEC))/(Math.cos(LAT)*Math.cos(DEC)))/RAD*4, RISE = NOON-HALF, SET = NOON+HALF;
 const sunDir = (v, minE = -90) => { const h = (v-NOON)/4*RAD, a = Math.atan2(Math.sin(h), Math.cos(h)*Math.sin(LAT)-Math.tan(DEC)*Math.cos(LAT)), e = Math.max(elev(v), minE)*RAD; return new THREE.Vector3(-Math.sin(a)*Math.cos(e), Math.sin(e), Math.cos(a)*Math.cos(e)); };
