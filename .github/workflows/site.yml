@@ -1,0 +1,67 @@
+# Publishes the site to GitHub Pages, and loads new timetables.
+#  - every push to main: rebuild and publish
+#  - every Monday: fetch the schedule from the link in src/feed.txt; publish if it changed
+#  - by hand (Actions > Site > Run workflow): the same now, or from a link you paste
+# If docks or routes changed, the update stops, the site stays as it was, and GitHub emails you.
+name: Site
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '17 10 * * 1' }]
+  workflow_dispatch:
+    inputs:
+      link: { description: 'Link to a GTFS .zip (blank for the usual one, in src/feed.txt)', required: false }
+      keep: { description: 'Use this link every Monday too', type: boolean, default: true }
+      accept: { description: 'Accept new docks or route lines', type: boolean, default: false }
+permissions: { contents: read }
+concurrency: { group: site, cancel-in-progress: false }
+jobs:
+  timetable: # the only job that can write to the repo
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: '3.13' }
+      - name: Load the timetable
+        env:
+          LINK: ${{ inputs.link }}
+          ACCEPT: ${{ inputs.accept }}
+          KEEP: ${{ inputs.keep }}
+        run: |
+          args=()
+          if [ "$ACCEPT" = "true" ]; then args+=(--accept-map-changes); fi
+          if [ -n "$LINK" ]; then
+            case "$LINK" in https://*|http://*) args+=("$LINK") ;; *) echo "The link must start with https://"; exit 1 ;; esac
+            if [ "$KEEP" = "true" ]; then args+=(--keep-link); fi
+          fi
+          python src/update_schedule.py "${args[@]}"
+          if ! git diff --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -am 'Update ferry timetable'
+            git push
+          fi
+  build:
+    needs: timetable
+    if: ${{ !cancelled() && needs.timetable.result != 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { ref: '${{ github.ref }}', persist-credentials: false } # the branch as it is now, new timetable included
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: '3.13' }
+      - name: Build
+        run: python src/build_page.py src/data.json && python src/build_site.py
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+  deploy:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
