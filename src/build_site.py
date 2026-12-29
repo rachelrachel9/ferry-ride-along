@@ -8,6 +8,7 @@ def swap(text, old, new):
 
 out = pathlib.Path('_site'); (out/'map').mkdir(parents=True, exist_ok=True); (out/'.nojekyll').touch()
 for f in ('city.js', 'ride.js', 'city.json', 'harbor.json'): shutil.copy(f'ride/{f}', out/f)
+shutil.copy('assets/preview.jpg', out/'preview.jpg')  # the picture shown when a link is shared (og:image)
 ride = pathlib.Path('ride/index.html').read_text()
 (out/'index.html').write_text(ride)
 flat = pathlib.Path('index.html').read_text()
