@@ -112,6 +112,12 @@ button:focus-visible,a:focus-visible,#sun:focus-visible,#list button:focus-visib
  #tools{width:auto;max-width:calc(100vw - 190px)}#trip{right:auto;width:min(300px,calc(100vw - 345px))}#list{max-height:max(66px,calc(100vh - 290px))}
  main #tags~#turn,main #tags~#info{top:auto;bottom:100px}#info #note{top:auto;bottom:52px}#note::before{top:auto;bottom:-8px}
 }
+/* upright phones: view buttons and "i" in one row just above the trip panel (--trip is its height, set in ride.js) */
+@media(max-width:819px) and (orientation:portrait){
+ main #tags~#turn{top:auto;bottom:calc(106px + var(--trip,140px));left:8px;right:58px;width:auto;grid-template-columns:repeat(6,1fr) 1.35fr}#turn #ahead{grid-column:auto}#ahead span{display:none}
+ main #tags~#info{top:auto;bottom:calc(106px + var(--trip,140px))}#info #note{right:0;top:auto;bottom:52px}#note::before{left:auto;right:0;top:auto;bottom:-8px;width:44px;height:8px}
+ #list{max-height:max(66px,min(24vh,calc(100vh - 470px)))}
+}
 </style></head><body>
 <main class="home">
 <canvas id="view" tabindex="0" role="application" aria-label="3D view of New York harbor from a moving ferry. Drag or use the arrow keys to look around, plus and minus to zoom."></canvas>
@@ -131,7 +137,7 @@ button:focus-visible,a:focus-visible,#sun:focus-visible,#list button:focus-visib
 <button type="button" data-k="down" aria-label="View from lower" title="View from lower"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
 <button type="button" data-k="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <button type="button" data-k="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-<button id="ahead" type="button">Reset view</button>
+<button id="ahead" type="button" aria-label="Reset view">Reset<span>&nbsp;view</span></button>
 </div>
 <section id="trip" class="plate" aria-live="off"></section>
 <div id="info"><button id="i" type="button" aria-label="About the data" aria-expanded="false" aria-controls="note">i</button><p id="note">Real weekday timetable, docks and building heights. Not live: positions between docks are estimated. Building shapes are simplified, and farther from the water only taller ones are shown. Unofficial. <span id="credit"></span></p></div>

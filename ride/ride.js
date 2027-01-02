@@ -387,5 +387,6 @@ async function start() {
     resize(); setMode('ride'); setPlay(playing); ready = true; $('load').hidden = $('shade').hidden = true; $('go').hidden = false; setHome(home);
   } catch (e) { console.error(e); $('bar').hidden = true; $('load').querySelector('strong').textContent = 'The 3D harbor didn’t load'; $('msg').innerHTML = 'Your browser may have 3D graphics turned off, or the connection dropped. Reload to try again, or watch the <a href="'+$('flat').href+'">flat map</a>.'; }
 }
-const ro = new ResizeObserver(resize); ro.observe(main); requestAnimationFrame(frame); start();
+const ro = new ResizeObserver(resize); ro.observe(main);
+new ResizeObserver(() => main.style.setProperty('--trip', $('trip').offsetHeight+'px')).observe($('trip')); requestAnimationFrame(frame); start();
 }
